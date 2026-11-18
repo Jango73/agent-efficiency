@@ -10,7 +10,7 @@ export interface CodexScan {
   warning: string | null;
 }
 
-async function listJsonlFiles(directory: string, found: string[]): Promise<void> {
+export async function listJsonlFiles(directory: string, found: string[]): Promise<void> {
   const entries = await readdir(directory, { withFileTypes: true });
   for (const entry of entries) {
     const path = join(directory, entry.name);

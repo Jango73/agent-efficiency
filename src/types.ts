@@ -6,7 +6,7 @@ export type SessionSource = "opencode" | "codex";
 
 /** One selectable entry of the agent list. */
 export interface AgentEntry {
-  /** Value passed to the engine's `--agent` filter. */
+  /** Identifier the analysis engine uses to filter turns. */
   id: string;
   kind: AgentKind;
   source: SessionSource;
@@ -35,7 +35,7 @@ export interface SessionStat extends FileStat {
   trivial: number;
 }
 
-/** JSON payload produced by qualify-agent-efficiency.py --json --details. */
+/** Result of one analysis run. */
 export interface EngineResult {
   agent: string;
   repo: string;

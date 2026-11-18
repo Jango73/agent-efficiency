@@ -2,8 +2,8 @@
 
 A terminal UI that measures how much of the code written by coding agents survives
 in a repository. It scans OpenCode and Codex sessions for the agents that were
-actually used, lets you pick a codebase and an agent, and runs the existing
-`qualify-agent-efficiency.py` engine on that pair.
+actually used, lets you pick a codebase and an agent, and runs its built-in
+TypeScript analysis engine on that pair.
 
 The engine is read-only: it never modifies the OpenCode database, the Codex
 session files, or the analyzed repository.
@@ -11,19 +11,30 @@ session files, or the analyzed repository.
 ## Requirements
 
 - [Bun](https://bun.sh) 1.3 or newer
-- Python 3 and `git` on `PATH`
-- The analysis engine, by default at
-  `~/code/general_scripts/sh/lib/qualify-agent-efficiency.py`
-- OpenCode sessions at `~/.local/share/opencode/opencode.db`
+- `git` on `PATH`
+- OpenCode sessions at `~/.local/share/opencode/opencode.db`, with snapshots
+  at `~/.local/share/opencode/snapshot`
 - Codex sessions at `~/.codex/sessions`
+
+## Setup
+
+```sh
+./scripts/install.sh
+```
+
+The installer is idempotent: it checks each tool and dependency first, installs
+only what is missing (Bun via the official installer, `git`/`curl` via the
+system package manager), and reuses an existing `node_modules`. It then reports
+whether the session sources are available. Rerunning it is safe.
 
 ## Run
 
 ```sh
-cd ~/code/agent-efficiency
-bun install
-bun start
+./scripts/run.sh
 ```
+
+The launcher works from any directory and installs dependencies if they are
+missing. You can still run `bun start` from the repository root if you prefer.
 
 The agent list is scanned at startup. The first scan reads every OpenCode
 assistant message and walks the Codex session files, so it can take a few
@@ -71,9 +82,8 @@ Environment variables:
 | Variable | Default |
 | --- | --- |
 | `OPENCODE_DB` | `~/.local/share/opencode/opencode.db` |
+| `OPENCODE_SNAPSHOT` | `~/.local/share/opencode/snapshot` |
 | `CODEX_SESSIONS` | `~/.codex/sessions` |
-| `AGENT_EFFICIENCY_ENGINE` | `~/code/general_scripts/sh/lib/qualify-agent-efficiency.py` |
-| `AGENT_EFFICIENCY_PYTHON` | `python3` |
 | `XDG_DATA_HOME` | `~/.local/share` |
 
 ## How agents are discovered
@@ -83,17 +93,32 @@ Environment variables:
   `provider/model`.
 - Codex is listed once as `codex` and covers every Codex turn.
 
-The Python engine applies the same matching rules: a known OpenCode mode
-(`build`, `explore`, `general`, `plan`) matches the `agent` field, a value
-containing `/` matches a provider/model, any other bare value matches either the
-mode or the model, and `codex` matches all Codex turns.
+## Analysis
+
+The engine runs in-process; no Python or external script is required. It reads
+the sessions and reconstructs the lines each matching turn added:
+
+- OpenCode turns are diffed between the snapshot commits recorded on each
+  assistant message (`git diff -M -U0 <start> <end>`).
+- Codex turns come from the `apply_patch` inputs of the session JSONL files.
+
+A counted line is considered useful when it still exists in the repository,
+first in the same file and then anywhere else in the tree. Lines shorter than
+8 characters or containing no letter or digit are ignored as trivial and are
+not part of the ratio.
+
+Filter matching: a known OpenCode mode (`build`, `explore`, `general`, `plan`)
+matches the `agent` field, a value containing `/` matches a provider/model, any
+other bare value matches either the mode or the model, and `codex` matches all
+Codex turns.
 
 ## Layout
 
 ```
 src/
   agents/      OpenCode (SQLite) and Codex (JSONL) agent scanners
-  analysis/    Python engine invocation and shared result summary
+  analysis/    Run orchestration and shared result summaries
+  engine/      In-process analysis: snapshots, diffs, apply_patch, survival
   storage/     Run files and index persistence
   ui/          Panes, dialog, status bar, and key handling
   config.ts    Debounced, atomic config store

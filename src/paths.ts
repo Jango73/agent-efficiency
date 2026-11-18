@@ -31,11 +31,8 @@ export function codexSessionsDir(): string {
   return envPath("CODEX_SESSIONS") ?? join(homedir(), ".codex", "sessions");
 }
 
-export function engineScript(): string {
-  return (
-    envPath("AGENT_EFFICIENCY_ENGINE") ??
-    join(homedir(), "code", "general_scripts", "sh", "lib", "qualify-agent-efficiency.py")
-  );
+export function snapshotRoot(): string {
+  return envPath("OPENCODE_SNAPSHOT") ?? join(homedir(), ".local", "share", "opencode", "snapshot");
 }
 
 export async function ensureAppDirs(): Promise<void> {

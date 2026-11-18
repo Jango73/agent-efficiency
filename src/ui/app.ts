@@ -13,9 +13,8 @@ import {
   type SelectOption,
 } from "@opentui/core";
 import { randomUUID } from "node:crypto";
-import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename } from "node:path";
 import { scanAgents } from "../agents";
 import { runEngine } from "../analysis/engine";
 import { formatPercent, formatTimestamp, summarizeRun } from "../analysis/summary";
@@ -28,7 +27,7 @@ import {
   type AnalysisRun,
   type ResultIndexEntry,
 } from "../types";
-import { AddCodebaseDialog } from "./add-codebase-dialog";
+import { FolderBrowser } from "./folder-browser";
 import { ListPane } from "./list-pane";
 import { ResultsPane } from "./results-pane";
 import { StatusBar } from "./status-bar";
@@ -64,7 +63,7 @@ export class App {
   private agentsPane!: ListPane;
   private results!: ResultsPane;
   private status!: StatusBar;
-  private dialog!: AddCodebaseDialog;
+  private browser!: FolderBrowser;
   private mainRow!: BoxRenderable;
   private focusables: Array<{ focus(): void }> = [];
   private focusIndex = 0;
@@ -175,10 +174,11 @@ export class App {
     this.status = new StatusBar(renderer);
     app.add(this.status.root);
 
-    this.dialog = new AddCodebaseDialog(renderer, {
-      onConfirm: (value) => void this.addCodebase(value),
+    this.browser = new FolderBrowser(renderer, {
+      onSelect: (path) => this.addCodebase(path),
+      onCancel: () => this.closeDialog(),
     });
-    app.add(this.dialog.root);
+    app.add(this.browser.root);
 
     this.focusables = [this.codebases.select, this.agentsPane.select, this.results.scroll];
   }
@@ -336,7 +336,8 @@ export class App {
         this.runningPair = pairKey(repo, agentId);
         this.runProgress = { index, total };
         this.status.startTask(
-          `Analyzing ${agentId} on ${basename(repo)} (${index + 1}/${total})…`,
+          `Analyzing ${agentId} on ${basename(repo)} (${index + 1}/${total})`,
+          { showElapsed: true },
         );
         this.results.showRunning(repo, agentId, index, total);
 
@@ -451,47 +452,33 @@ export class App {
     if (!this.ensureIdle()) return;
     this.mainRow.visible = false;
     this.status.root.visible = false;
-    this.dialog.open();
+    void this.browser.open(this.codebases.selectedValue ?? homedir());
   }
 
   private closeDialog(): void {
-    this.dialog.close();
+    this.browser.close();
     this.mainRow.visible = true;
     this.status.root.visible = true;
     this.focusAt(this.focusIndex);
   }
 
-  private async addCodebase(raw: string): Promise<void> {
-    const trimmed = raw.trim().replace(/^['"]|['"]$/g, "");
-    if (!trimmed) {
-      this.dialog.setError("Please enter a directory path.");
-      return;
-    }
-
-    const expanded = trimmed.startsWith("~") ? join(homedir(), trimmed.slice(1)) : trimmed;
-    const absolute = resolve(expanded);
-    const info = await stat(absolute).catch(() => null);
-    if (!info || !info.isDirectory()) {
-      this.dialog.setError(`Not a directory: ${absolute}`);
-      return;
-    }
-
+  private addCodebase(path: string): void {
     const config = this.config.snapshot;
-    const alreadyListed = config.codebases.includes(absolute);
+    const alreadyListed = config.codebases.includes(path);
     if (!alreadyListed) {
       this.config.update({
-        codebases: [...config.codebases, absolute],
-        selectedCodebase: absolute,
+        codebases: [...config.codebases, path],
+        selectedCodebase: path,
       });
     } else {
-      this.config.update({ selectedCodebase: absolute });
+      this.config.update({ selectedCodebase: path });
     }
 
     this.closeDialog();
     this.refreshCodebases();
     this.applySelection();
     this.status.setMessage(
-      alreadyListed ? `Codebase already listed: ${absolute}` : `Added ${absolute}`,
+      alreadyListed ? `Codebase already listed: ${path}` : `Added ${path}`,
       alreadyListed ? "warning" : "success",
     );
   }
@@ -560,11 +547,8 @@ export class App {
       return;
     }
 
-    if (this.dialog.visible) {
-      if (key.name === "escape") {
-        key.preventDefault();
-        this.closeDialog();
-      }
+    if (this.browser.visible) {
+      this.browser.handleKey(key);
       return;
     }
 

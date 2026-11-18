@@ -89,7 +89,7 @@ function toEntry(
 
 /**
  * Reads the OpenCode database in read-only mode and aggregates assistant
- * turns by agent mode and by model. The engine accepts both as `--agent`.
+ * turns by agent mode and by model. The analysis engine accepts both.
  */
 export function scanOpencodeAgents(databasePath: string): OpencodeScan {
   if (!existsSync(databasePath)) {
