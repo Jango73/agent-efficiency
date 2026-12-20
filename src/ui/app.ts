@@ -89,10 +89,14 @@ export class App {
       terminal: createRendererClipboardAdapter(this.renderer),
     });
 
+    const loading = this.showLoadingScreen("Loading config...");
     this.config = await ConfigStore.load();
+
+    loading.update("Loading results index...");
     await this.store.init();
     this.latest = await this.store.loadIndex();
 
+    loading.update("Building UI...");
     this.buildUi();
     this.renderer.keyInput.on("keypress", (key: unknown) => this.handleKey(key as KeyLike));
 
@@ -101,10 +105,35 @@ export class App {
     this.applySelection();
     this.focusAt(0);
 
+    loading.hide();
     this.status.setMessage("Ready. Scanning OpenCode and Codex agents…");
     if (this.config.warning) this.status.setMessage(this.config.warning, "error");
 
     void this.scan(false);
+  }
+
+  private showLoadingScreen(message: string): { update(message: string): void; hide(): void } {
+    const box = new BoxRenderable(this.renderer, {
+      width: "100%",
+      height: "100%",
+      paddingLeft: 1,
+      paddingTop: 1,
+      backgroundColor: theme.background,
+    });
+    const text = new TextRenderable(this.renderer, {
+      content: t`${dim(message)}`,
+      fg: theme.text,
+    });
+    box.add(text);
+    this.renderer.root.add(box);
+    return {
+      update: (next) => {
+        text.content = t`${dim(next)}`;
+      },
+      hide: () => {
+        box.visible = false;
+      },
+    };
   }
 
   private buildUi(): void {
