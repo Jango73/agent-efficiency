@@ -1,5 +1,7 @@
 # agent-efficiency
 
+[![Test](https://github.com/Jango73/agent-efficiency/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Jango73/agent-efficiency/actions/workflows/test.yml)
+
 A terminal UI that measures how much of the code written by coding agents survives
 in a repository. It scans OpenCode and Codex sessions for the agents that were
 actually used, lets you pick a codebase and an agent, and runs its built-in
@@ -39,6 +41,16 @@ missing. You can still run `bun start` from the repository root if you prefer.
 The agent list is scanned at startup. The first scan reads every OpenCode
 assistant message and walks the Codex session files, so it can take a few
 seconds; later scans are faster because the files stay in the OS cache.
+
+## Tests
+
+```sh
+./scripts/test.sh
+```
+
+Runs the automated test suite (Bun's built-in runner). It covers the analysis
+engine (patch/diff parsing, filtering, line survival), end-to-end Codex session
+analysis, result summaries, and result storage.
 
 ## Keys
 
