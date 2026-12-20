@@ -2,10 +2,9 @@
 
 [![Test](https://github.com/Jango73/agent-efficiency/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Jango73/agent-efficiency/actions/workflows/test.yml)
 
-A terminal UI that measures how much of the code written by coding agents survives
-in a repository. It scans OpenCode and Codex sessions for the agents that were
-actually used, lets you pick a codebase and an agent, and runs its built-in
-TypeScript analysis engine on that pair.
+A terminal UI that measures how much of the code written by coding agents survives in a repository.
+It scans OpenCode and Codex sessions for the agents that were actually used, lets you pick a codebase and an agent, and runs its built-in TypeScript analysis engine on that pair.
+A bias exists in the analysis, as the code is unable to distinguish between refactoring driven by unplanned feature requests and refactoring necessitated by poor agent code.
 
 The engine is read-only: it never modifies the OpenCode database, the Codex
 session files, or the analyzed repository.
